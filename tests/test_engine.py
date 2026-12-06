@@ -215,6 +215,24 @@ class TestJournalAndMeta(unittest.TestCase):
         game.handle("look under desk")
         self.assertIn(content.JOURNAL["backpack"], game.handle("remember"))
 
+    def test_remember_topic(self):
+        game, _ = new_game()
+        self.assertIn("nothing yet", game.handle("remember code"))
+        for command, _ in GOLDEN_PATH[:-1]:
+            game.handle(command)
+        for question in ["remember code", "Remember the exit code!", "remember door",
+                         "recall what the code was"]:
+            with self.subTest(question=question):
+                out = game.handle(question)
+                self.assertIn(content.JOURNAL["code"], out)
+                self.assertNotIn(content.JOURNAL["charger"], out)  # only the relevant clue
+        out = game.handle("remember password")
+        self.assertIn(content.JOURNAL["login"], out)
+        self.assertIn(content.JOURNAL["note"], out)
+        self.assertIn(content.JOURNAL["charger"], game.handle("remember where the charger was"))
+        self.assertIn("nothing yet", game.handle("remember mug note"))
+        self.assertIn("'banana'", game.handle("remember banana"))
+
     def test_remember_to_submit_is_a_hint(self):
         game, _ = new_game()
         messages = game.respond("remember to submit")

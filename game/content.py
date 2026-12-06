@@ -286,6 +286,24 @@ REMEMBER = {
     "submit_now": "Right! The project! It's sitting on your desktop, waiting to be submitted.",
     "submit_done": "You already submitted it. Look at you, being responsible.",
     "other": "You try to remember '{what}'... nothing. It's 3 AM.",
+    "not_yet": "You try to remember anything about the {topic}... nothing yet. Keep exploring.",
+}
+
+# 'remember <topic>' -> which journal clues to show (in this order).
+REMEMBER_TOPICS = {
+    "code": ["code"],
+    "door": ["code"],
+    "keypad": ["code"],
+    "password": ["login", "note"],
+    "note": ["note"],
+    "monitor": ["note"],
+    "mug_note": ["mug_note"],
+    "mug": ["mug_note"],
+    "charger": ["charger"],
+    "backpack": ["backpack", "charger"],
+    "desk": ["backpack"],
+    "laptop": ["laptop", "login"],
+    "project": ["code"],
 }
 
 # Clues recorded in the journal (shown by 'remember').

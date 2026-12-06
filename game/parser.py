@@ -421,6 +421,36 @@ _WORD_DIGITS = {"zero": "0", "oh": "0", "one": "1", "two": "2", "three": "3", "f
                 "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9"}
 
 
+RE_MEMORY_TOPIC = re.compile(
+    r"""
+      (?P<code>     \b (?: code | pin | combination | digits ) \b )     # 'remember the exit code'
+    | (?P<password> \b (?: password | passwd | pw | login | log \s+ in ) \b )
+    """,
+    re.VERBOSE,
+)
+"""Topic of a ``remember <topic>`` question. Uses ``search`` (not ``match``), so the
+keyword may appear anywhere: ``remember what the code was``, ``remember door code``,
+``remember laptop password``. ``\\b`` keeps ``encode`` or ``passwords`` out."""
+
+
+def memory_topic(what: str | None) -> str | None:
+    """Return the topic of ``remember <what>``: ``"code"``, ``"password"``, a
+    canonical noun (``"charger"``, ``"note"``, ...) or ``None`` if unrecognised."""
+    if not what:
+        return None
+    m = RE_MEMORY_TOPIC.search(what)
+    if m:
+        return m.lastgroup
+    noun = canonical_noun(what)
+    if noun in KNOWN_NOUNS:
+        return noun
+    for word in what.split():  # 'remember where charger was' -> 'charger'
+        noun = canonical_noun(word)
+        if noun in KNOWN_NOUNS:
+            return noun
+    return None
+
+
 def extract_code(text: str | None) -> str:
     """Return just the digits of a code: ``"1 - 2 three four"`` -> ``"1234"``."""
     if not text:

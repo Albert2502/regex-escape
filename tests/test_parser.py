@@ -94,6 +94,17 @@ class TestRemember(unittest.TestCase, ParseHelpers):
         self.assertParses("recall", "remember")
         self.assertParses("remembering", "unknown")
 
+    def test_memory_topic(self):
+        cases = {
+            "code": "code", "exit code": "code", "what code was": "code", "door code": "code",
+            "password": "password", "laptop password": "password", "how to log in": "password",
+            "charger": "charger", "where charger was": "charger", "sticky note": "note",
+            "door": "door", "banana": None, "encode": None, "passwords": None,
+        }
+        for what, expected in cases.items():
+            with self.subTest(what=what):
+                self.assertEqual(parser.memory_topic(what), expected)
+
 
 class TestEnterCode(unittest.TestCase, ParseHelpers):
     """RE_ENTER_CODE + RE_BARE_CODE + RE_CODE_TOKEN."""

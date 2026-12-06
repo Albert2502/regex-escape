@@ -18,7 +18,7 @@ from typing import Callable
 
 from . import content
 from .easter_eggs import match_easter_egg
-from .parser import Command, extract_code, normalize, parse
+from .parser import Command, extract_code, memory_topic, normalize, parse
 
 
 class Stage(enum.IntEnum):
@@ -274,6 +274,14 @@ class Game:
             self.hints_used += 1
             key = "submit_now" if self.logged_in else "submit_early"
             return Message("[hint] " + content.REMEMBER[key], "hint")
+        # 'remember code', 'remember the password', 'remember where the charger was' ...
+        topic = memory_topic(what)
+        if topic in content.REMEMBER_TOPICS:
+            clues = [content.JOURNAL[k] for k in content.REMEMBER_TOPICS[topic]
+                     if content.JOURNAL[k] in self.journal]
+            if not clues:
+                return content.REMEMBER["not_yet"].format(topic=topic.replace("_", " "))
+            return "\n".join([content.REMEMBER["header"]] + [f"  - {c}" for c in clues])
         return content.REMEMBER["other"].format(what=what)
 
     # ------------------------------------------------------------------ looking

@@ -81,7 +81,7 @@ and punctuation are ignored, so `Please could you TAKE the charger??` works the 
 | Submit | `submit project`, `upload homework`, `hand in work`, `run submit_project` |
 | Enter a code | `enter <code> on door`, `type 1-2-3-4 into keypad`, or just the digits |
 | Drink, move, go | `drink coffee`, `lift mug`, `push door`, `leave` |
-| Memory | `remember` lists the clues you have found so far |
+| Memory | `remember` lists the clues you have found so far; `remember <thing>` recalls just that (`remember the charger`) |
 | Info | `inventory` / `i`, `time`, `score`, `help`, `credits` |
 | Hints | `hint` |
 | Quit | `quit` |
@@ -128,6 +128,7 @@ has a `RE_` constant name, carries a comment explaining *what it matches and why
 | 3 | `RE_WHITESPACE` | runs of spaces / tabs / newlines | `\t  look   AROUND!! ` → `look around` | tabs, leading/trailing spaces |
 | 4 | `RE_META` | `hint`, `help`, `inventory`/`i`, `time`, `score`, `quit`, `credits` (one named group each) | `i need a hint` → `hint`; `what time is it?` → `time` | anchored: `hinted at`, `timeline`, `helpful` do **not** match |
 | 5 | `RE_REMEMBER` | the memory journal, with optional topic | `remember to submit` → `remember` (obj `to submit`) | `remembering` does not match |
+| 5b | `RE_MEMORY_TOPIC` | the topic of `remember <topic>`, searched anywhere in the phrase (`search`, not `match`) | `recall what the code was` → topic `code` | `\b` keeps `encode` and `passwords` out; falls back to the noun regexes (`where the charger was` → `charger`) |
 | 6 | `RE_ENTER_CODE` | `(enter\|type\|input\|punch in\|dial\|key in\|press\|try) [code] <digits> [on\|into\|in <target>]` | `type 1-2-3-4 into the keypad` → `enter_code` code `1234` target `keypad` | digits spaced / hyphenated / **spelled out** (`one two three four`); word "code"; wrong length → `bad_code` with a helpful message instead of "unknown" |
 | 7 | `RE_BARE_CODE` | digits typed on their own | `1 2 3 4`, `code 1234` → `enter_code` | numerals only (bare `one` is not a code) |
 | 8 | `RE_SUBMIT` | `submit\|upload\|send\|hand in\|turn in [project\|work\|homework…] [to <target>]` and `run/open/click submit_project` | `Upload my homework to the portal` → `submit` | `submitted project` does not match; underscore form |
