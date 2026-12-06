@@ -88,6 +88,11 @@ EASTER_EGGS: list[tuple[re.Pattern, str]] = [
      "PING door: Request timed out. The door is ignoring you."),
     (_C(r"^(?:where|who)\s+am\s+i$"),
      "A tired student, in a locked computer lab, at an hour that shouldn't exist."),
+    (_C(r"^/?(?:summon\s+)?herobrine$"),
+     "Herobrine joined the game."),
+    (_C(r"^boto[sșş]ani$"),
+     "A tiny squeak comes from behind you. You turn around: a little mouse is "
+     "calmly munching on a piece of metal."),
 ]
 
 

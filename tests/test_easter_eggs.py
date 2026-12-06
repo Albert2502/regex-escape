@@ -32,6 +32,12 @@ EGGS = {
     "open sesame": "declines",
     "wait": "deadline doesn't",
     "ping door": "timed out",
+    "/summon Herobrine": "Herobrine joined the game.",
+    "summon herobrine": "Herobrine joined the game.",
+    "Herobrine": "Herobrine joined the game.",
+    "Botosani": "little mouse",
+    "Botoșani": "little mouse",
+    "BOTOȘANI!": "little mouse",
 }
 
 # Real game commands that must NOT be swallowed by an egg.
@@ -61,6 +67,8 @@ class TestEasterEggs(unittest.TestCase):
         self.assertIsNone(match_easter_egg("sudoku"))
         self.assertIsNone(match_easter_egg("dancer"))
         self.assertIsNone(match_easter_egg("4242"))
+        self.assertIsNone(match_easter_egg("summon herobrines"))
+        self.assertIsNone(match_easter_egg("botosaniii"))
 
     def test_table_shape(self):
         self.assertGreaterEqual(len(EASTER_EGGS), 10)
