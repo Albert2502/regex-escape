@@ -74,8 +74,6 @@ QUIT = ("There is no quitting. The deadline is at 8:00 AM.\n"
 CREDITS = """\
 3 AM in the Lab: a regex-powered text adventure
 Course:    Programarea translatoarelor (PrT)
-Professor: [professor's name]
-Team:      [team member names]
 Powered by re.compile. No Flex was harmed (it harmed us)."""
 
 # --------------------------------------------------------------------------
