@@ -73,7 +73,7 @@ RE_PUNCT = re.compile(
     r"""
       _                         # underscores: 'submit_project' -> 'submit project'
     | (?! (?<=\d) - (?=\d) )    # keep a hyphen ONLY when it sits between two digits,
-      [^\w\s]                   # so '7-3-1-6' survives but 'post-it' -> 'post it';
+      [^\w\s]                   # so '1-2-3-4' survives but 'post-it' -> 'post it';
                                 # every other symbol (?!.,:;"()[] ...) becomes a space
     """,
     re.VERBOSE,
@@ -132,7 +132,7 @@ def soft_normalize(text: str) -> str:
 # Prepositions that link an object to a target: "use X on Y", "plug X into Y".
 _LINK = r"(?:on|onto|with|in|into|inside|to|up\s+to)"
 
-# A single keypad digit: a numeral or a spelled-out number ("seven three one six").
+# A single keypad digit: a numeral or a spelled-out number ("one two three four").
 _DIGIT = r"(?:\d|zero|oh|one|two|three|four|five|six|seven|eight|nine)"
 
 RE_META = re.compile(
@@ -172,15 +172,15 @@ RE_ENTER_CODE = re.compile(
     rf"""
     ^(?: enter | type | input | punch (?:\s+in)? | dial | key \s+ in | press | try | use )
      \s+
-     (?: (?:code|pin|combination|number|digits) \s+ (?:is \s+)? )?   # 'enter code 7316'
-     (?P<code> {_DIGIT} (?: [\s-]* {_DIGIT} )* )                       # 7316 / 7 3 1 6 / 7-3-1-6
+     (?: (?:code|pin|combination|number|digits) \s+ (?:is \s+)? )?   # 'enter code 1234'
+     (?P<code> {_DIGIT} (?: [\s-]* {_DIGIT} )* )                       # 1234 / 1 2 3 4 / 1-2-3-4
      (?: \s+ (?:on|into|in|to|at|for|using) \s+ (?P<target> .+ ) )?    # 'on door', 'into keypad'
     $
     """,
     re.VERBOSE,
 )
-"""Typing a keypad code: ``enter 7316 on door``, ``type 7-3-1-6 into keypad``,
-``punch in code 7 3 1 6``, even ``dial seven three one six``.
+"""Typing a keypad code: ``enter 1234 on door``, ``type 1-2-3-4 into keypad``,
+``punch in code 1 2 3 4``, even ``dial one two three four``.
 
 Digits may be separated by spaces or hyphens (``[\\s-]*`` between digits).
 The digit count is NOT restricted here on purpose: we want to recognise
@@ -195,7 +195,7 @@ RE_BARE_CODE = re.compile(
     """,
     re.VERBOSE,
 )
-"""A code typed on its own, with no verb: ``7316``, ``7 3 1 6``, ``code 7316``.
+"""A code typed on its own, with no verb: ``1234``, ``1 2 3 4``, ``code 1234``.
 Only numerals are allowed here (``one`` alone should not be a code)."""
 
 RE_SUBMIT = re.compile(
@@ -220,18 +220,18 @@ RE_LOGIN = re.compile(
     r"""
     ^(?: log \s* in | sign \s* in | password | passwd | pass | pw | type | enter | input )
      (?: \s+ (?:with|using|as|is) )?
-     (?: \s+ (?:password|pass|pw) (?:\s+is)? )?      # 'enter password flex'
+     (?: \s+ (?:password|pass|pw) (?:\s+is)? )?      # 'enter password hunter2'
      (?: \s+ (?P<word> [a-z0-9]+ ) )?                # the secret word (optional)
      (?: \s+ (?:on|into|in|to|at|for) \s+ (?P<target> .+ ) )?
     $
     """,
     re.VERBOSE,
 )
-"""Logging in: ``password flex``, ``login flex``, ``type flex on laptop``,
-``the password is FLEX`` (case-insensitive because input is lowercased).
+"""Logging in: ``password hunter2``, ``login hunter2``, ``type hunter2 on laptop``,
+``the password is HUNTER2`` (case-insensitive because input is lowercased).
 
 The word is optional so that a bare ``login`` gets a helpful prompt. The
-target is captured generically so ``enter flex on door`` can get a specific
+target is captured generically so ``enter hunter2 on door`` can get a specific
 "the door wants a code, not a password" reply."""
 
 RE_USE_ON = re.compile(
@@ -316,7 +316,7 @@ RE_OPEN = re.compile(
     """,
     re.VERBOSE,
 )
-"""Opening/unlocking: ``open backpack``, ``unzip bag``, ``unlock door with code 7316``."""
+"""Opening/unlocking: ``open backpack``, ``unzip bag``, ``unlock door with code 1234``."""
 
 RE_DRINK = re.compile(r"^(?:drink|sip|chug|taste|slurp)\s+(?P<obj>.+)$")
 """Drinking (mostly the cold coffee)."""
@@ -422,7 +422,7 @@ _WORD_DIGITS = {"zero": "0", "oh": "0", "one": "1", "two": "2", "three": "3", "f
 
 
 def extract_code(text: str | None) -> str:
-    """Return just the digits of a code: ``"7 - 3 one six"`` -> ``"7316"``."""
+    """Return just the digits of a code: ``"1 - 2 three four"`` -> ``"1234"``."""
     if not text:
         return ""
     return "".join(_WORD_DIGITS.get(t, t) for t in RE_CODE_TOKEN.findall(text.lower()))

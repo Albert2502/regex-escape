@@ -124,25 +124,207 @@ has a `RE_` constant name, carries a comment explaining *what it matches and why
 | # | Name | What it matches | Example input → result | Edge cases covered |
 |---|---|---|---|---|
 | 1 | `RE_FILLER` | politeness words, articles, "I want to"-style preambles | `Please could you TAKE the charger??` → `take charger` | filler **anywhere** in the sentence; `\b` boundaries keep `there`, `theme`, `bag` intact; `I'd like to` / `let's` (after `RE_APOSTROPHE`) |
-| 2 | `RE_PUNCT` | punctuation and symbols, **except a hyphen between two digits** (lookbehind + lookahead inside a negative lookahead) | `post-it` → `post it`, but `7-3-1-6` stays | trailing `?!...`, `password: flex`, `submit_project` → `submit project` |
+| 2 | `RE_PUNCT` | punctuation and symbols, **except a hyphen between two digits** (lookbehind + lookahead inside a negative lookahead) | `post-it` → `post it`, but `1-2-3-4` stays | trailing `?!...`, `password: hunter2`, `submit_project` → `submit project` |
 | 3 | `RE_WHITESPACE` | runs of spaces / tabs / newlines | `\t  look   AROUND!! ` → `look around` | tabs, leading/trailing spaces |
 | 4 | `RE_META` | `hint`, `help`, `inventory`/`i`, `time`, `score`, `quit`, `credits` (one named group each) | `i need a hint` → `hint`; `what time is it?` → `time` | anchored: `hinted at`, `timeline`, `helpful` do **not** match |
 | 5 | `RE_REMEMBER` | the memory journal, with optional topic | `remember to submit` → `remember` (obj `to submit`) | `remembering` does not match |
-| 6 | `RE_ENTER_CODE` | `(enter\|type\|input\|punch in\|dial\|key in\|press\|try) [code] <digits> [on\|into\|in <target>]` | `type 7-3-1-6 into the keypad` → `enter_code` code `7316` target `keypad` | digits spaced / hyphenated / **spelled out** (`seven three one six`); word "code"; wrong length → `bad_code` with a helpful message instead of "unknown" |
-| 7 | `RE_BARE_CODE` | digits typed on their own | `7 3 1 6`, `code 7316` → `enter_code` | numerals only (bare `one` is not a code) |
+| 6 | `RE_ENTER_CODE` | `(enter\|type\|input\|punch in\|dial\|key in\|press\|try) [code] <digits> [on\|into\|in <target>]` | `type 1-2-3-4 into the keypad` → `enter_code` code `1234` target `keypad` | digits spaced / hyphenated / **spelled out** (`one two three four`); word "code"; wrong length → `bad_code` with a helpful message instead of "unknown" |
+| 7 | `RE_BARE_CODE` | digits typed on their own | `1 2 3 4`, `code 1234` → `enter_code` | numerals only (bare `one` is not a code) |
 | 8 | `RE_SUBMIT` | `submit\|upload\|send\|hand in\|turn in [project\|work\|homework…] [to <target>]` and `run/open/click submit_project` | `Upload my homework to the portal` → `submit` | `submitted project` does not match; underscore form |
-| 9 | `RE_LOGIN` | `(login\|log in\|password\|type\|enter) [password] [is] <word> [on\|into <target>]` | `The password is FLEX.` → `login` word `flex` | case-insensitive; optional word (`login` alone asks for a password); target captured so `enter flex on door` gets "the door wants a code" |
+| 9 | `RE_LOGIN` | `(login\|log in\|password\|type\|enter) [password] [is] <word> [on\|into <target>]` | `The password is HUNTER2.` → `login` word `hunter2` | case-insensitive; optional word (`login` alone asks for a password); target captured so `enter hunter2 on door` gets "the door wants a code" |
 | 10 | `RE_USE_ON` | `use X on Y`, `plug X into Y`, `connect X to Y`, `put X in Y` | `plug the laptop charger into my dead laptop` → `use` charger → laptop | **lazy** `.+?` object so multi-word objects split at the first linking word |
 | 11 | `RE_CHARGE` | `charge`, `turn on`, `boot`, `plug in` + object [`with` tool] | `turn on the computer` → `charge` laptop | optional `with <tool>` |
 | 12 | `RE_USE` | single-object `use X` | `use laptop` → `use` laptop | `user laptop` does not match |
 | 13 | `RE_TAKE` | `take\|grab\|pick up\|get\|collect…` + object [`from` source] | `pick up the sticky note` → `take` note | `getting`/`takeaway`/`grabbing` do **not** match; `pick charger up`; `take charger from backpack` |
 | 14 | `RE_LOOK` | `look [around\|at\|under\|in\|inside\|behind…] [object]` | `look under the coffee mug` → `look` prep `under` obj `mug` | longer prepositions listed first (`underneath` before `under`, `inside` before `in`); `lookout` does not match |
 | 15 | `RE_EXAMINE` | `examine\|inspect\|check\|read\|search\|x [prep] object` | `check under the table` → `examine` prep `under` obj `desk` | object required (`read` alone is unknown) |
-| 16 | `RE_OPEN` | `open\|unlock\|unzip` + object [`with` tool] | `unlock door with code 7316` → opens the door with the code | combined with `extract_code` |
+| 16 | `RE_OPEN` | `open\|unlock\|unzip` + object [`with` tool] | `unlock door with code 1234` → tries code `1234` on the door | combined with `extract_code` |
 | 17 | `RE_DRINK`, `RE_GO`, `RE_MOVE` | drinking, movement, moving objects | `move the mug aside`, `walk out of the lab` | trailing particles (`aside`, `away`, `up`) |
-| 18 | `RE_CODE_TOKEN` | one digit inside a captured code: a numeral or a number word | `7 - 3 one six` → `7316` | `\b` so `someone` does not yield a `1` |
-| 19 | `NOUN_PATTERNS` | one alias regex per object (`charger`, `laptop`, `mug_note`, …) | `power cable` → charger, `note under mug` → mug_note | ordered specific-first (`laptop charger` is the charger, not the laptop); `doorstep` is **not** `door` |
+| 18 | `RE_CODE_TOKEN` | one digit inside a captured code: a numeral or a number word | `1 - 2 three four` → `1234` | `\b` so `someone` does not yield a `1` |
+| 19 | `NOUN_PATTERNS` | one alias regex per object (`charger`, `laptop`, `backpack`, …) | `power cable` → charger, `rucksack` → backpack | ordered specific-first (`laptop charger` is the charger, not the laptop); `doorstep` is **not** `door` |
 | 20 | `EASTER_EGGS` | a table of `(regex, response)` for hidden surprises | *(no spoilers)* | anchored so they never steal real commands; matched on both fully and lightly normalized text, for inputs where the symbols are the joke |
+
+### The patterns, one by one
+
+Below are the main patterns as they appear in `game/parser.py` (shortened a little in places).
+They are written with `re.VERBOSE`, so spaces inside the pattern are ignored and `#` starts
+a comment. The examples use made-up codes and passwords, not the real ones: you will have to
+find those yourself.
+
+#### Cleaning up the input
+
+```python
+RE_PUNCT = re.compile(r"""
+      _                         # underscores become spaces
+    | (?! (?<=\d) - (?=\d) )    # ...and so does every symbol,
+      [^\w\s]                   # EXCEPT a hyphen with a digit on both sides
+""", re.VERBOSE)
+```
+
+This turns every punctuation mark into a space. The interesting part is the negative lookahead
+`(?! (?<=\d) - (?=\d) )`. Before matching a symbol, it checks "am I a `-` with a digit before
+and after me?" and refuses to match if so. That keeps a code like `1-2-3-4` in one piece, while
+`post-it` becomes `post it` and `hello?!` becomes `hello`.
+
+```python
+RE_FILLER = re.compile(r"""
+    \b(?:
+        please | pls | kindly | just | now | then ...
+      | (?:could|can|would|will) \s+ (?:you|i|we)          # "could you", "can i"
+      | i \s+ (?:want|need|would \s+ like) \s+ to          # "i want to", "i would like to"
+      | the | a | an | my | your | some | this | that      # articles
+    )\b
+""", re.VERBOSE)
+```
+
+This removes words that carry no meaning for the game, anywhere in the sentence. The `\b` word
+boundaries on both sides matter: `the` is removed, but `there` and `theme` stay as they are, and
+the `a` inside `bag` is never touched. After this step, `Please could you TAKE the charger??`
+reads simply as `take charger`.
+
+#### Meta commands
+
+```python
+RE_META = re.compile(r"""
+    ^(?:
+        (?P<hint>      (?:(?:give\s+me|i\s+need|need|get)\s+)? (?:hint|hints|clue|nudge) )
+      | (?P<help>      help | commands | how\s+to\s+play ... )
+      | (?P<inventory> inventory | inv | i | what\s+(?:do\s+)?i\s+have ... )
+      | (?P<time>      time | what\s+time (?:\s+is\s+it)? ... )
+      | (?P<score>     score | stats ... )
+      | (?P<quit>      quit | q | bye | give\s+up )
+      | (?P<credits>   credits | about )
+    )$
+""", re.VERBOSE)
+```
+
+There is one **named group** per command, and the parser asks "which group matched?" to learn
+the command's name. The `^...$` anchors force the *whole* input to match, so `hinted at` or
+`timeline` are not mistaken for `hint` or `time`.
+
+#### Entering a code
+
+```python
+_DIGIT = r"(?:\d|zero|oh|one|two|three|four|five|six|seven|eight|nine)"
+
+RE_ENTER_CODE = re.compile(rf"""
+    ^(?: enter | type | input | punch (?:\s+in)? | dial | key \s+ in | press | try | use )
+     \s+
+     (?: (?:code|pin|combination|number|digits) \s+ (?:is \s+)? )?   # optional "code"
+     (?P<code> {_DIGIT} (?: [\s-]* {_DIGIT} )* )                       # 1234 / 1 2 3 4 / 1-2-3-4
+     (?: \s+ (?:on|into|in|to|at|for|using) \s+ (?P<target> .+ ) )?    # "on door"
+    $
+""", re.VERBOSE)
+```
+
+The `code` group is "a digit, then any number of (optional spaces or hyphens + a digit)", so
+`1234`, `1 2 3 4`, `1-2-3-4` and even `one two three four` all match. The pattern deliberately
+does **not** check that there are exactly four digits. A 3-digit attempt is still recognised as
+a code, so the game can reply "the keypad expects exactly 4 digits" instead of "I don't
+understand". A second, smaller pattern (`RE_CODE_TOKEN`, `\d|\b(?:zero|one|...)\b`) then pulls
+out the individual digits and turns words into numbers.
+
+`RE_BARE_CODE` accepts a code typed on its own (`1 2 3 4`, `code 1234`), but only with real
+numerals, so the word `one` on its own is not taken as a code.
+
+#### Logging in
+
+```python
+RE_LOGIN = re.compile(r"""
+    ^(?: log \s* in | sign \s* in | password | pass | pw | type | enter | input )
+     (?: \s+ (?:with|using|as|is) )?                  # "log in with", "password is"
+     (?: \s+ (?:password|pass|pw) (?:\s+is)? )?       # "enter password ..."
+     (?: \s+ (?P<word> [a-z0-9]+ ) )?                 # the secret word (optional)
+     (?: \s+ (?:on|into|in|to|at|for) \s+ (?P<target> .+ ) )?
+    $
+""", re.VERBOSE)
+```
+
+Almost everything is optional, which is why `password hunter2`, `log in with hunter2`,
+`the password is Hunter2` and `type hunter2 on the laptop` all give the same result. The input
+is lowercased first, so the password is case-insensitive. The target is captured generically,
+so the game can notice when you try to type a password into the *wrong* thing.
+
+#### Submitting
+
+```python
+RE_SUBMIT = re.compile(r"""
+    ^(?:
+        (?: submit | upload | send | hand \s+ in | turn \s+ in | deliver )
+        (?: \s+ (?: project | work | homework | assignment | it | ... ) )?
+      | (?: run | click | double \s+ click | open | launch ) \s+ submit \s+ project
+    )
+    (?: \s+ (?:to|on|via|using|from) \s+ (?P<target> .+ ) )?
+    $
+""", re.VERBOSE)
+```
+
+The pattern has two branches: "verb + optional thing" (`upload my homework to the portal`) and
+"open the file" (`double-click submit_project`). The underscore was already turned into a space
+by `RE_PUNCT`, so `submit_project` and `submit project` look the same here.
+
+#### Using one thing on another
+
+```python
+RE_USE_ON = re.compile(r"""
+    ^(?: use | apply | plug (?:\s+in)? | connect | attach | insert | put | stick )
+     \s+ (?P<obj> .+? )                               # lazy!
+     \s+ (?:on|onto|with|in|into|inside|to|up\s+to)
+     \s+ (?P<target> .+ )
+    $
+""", re.VERBOSE)
+```
+
+Both objects are captured. The key detail is the **lazy** quantifier `.+?` in `obj`. It grabs as
+little as possible and stops at the *first* linking word, so multi-word objects split correctly:
+`plug the laptop charger into my dead laptop` → obj `laptop charger`, target `dead laptop` (both later mapped to canonical nouns).
+
+#### Taking, looking, examining, opening
+
+```python
+RE_TAKE = re.compile(r"""
+    ^(?: take (?:\s+out)? | grab | pick \s+ up | pick | get (?:\s+out)? | collect | ... )
+     \s+ (?P<obj> .+? )
+     (?: \s+ (?:up|out) )?                                    # "pick charger up"
+     (?: \s+ (?:from|out\s+of|off|in|inside|under) \s+ (?P<target> .+ ) )?
+    $
+""", re.VERBOSE)
+
+RE_LOOK = re.compile(r"""
+    ^(?: look | l | peek | glance | peer | stare )
+     (?: \s+ (?P<prep> around | at | underneath | under | beneath | below
+                    | inside | into | in | behind | on | through | out ) )?
+     (?: \s+ (?P<obj> .+ ) )?
+    $
+""", re.VERBOSE)
+```
+
+These handle synonyms with alternation (`take|grab|pick up|get|...`). Because of the `^` anchor
+and the required `\s+` after the verb, `getting charger` does **not** match `get`. In `RE_LOOK`,
+the longer prepositions come before their prefixes (`underneath` before `under`, `inside` before
+`in`), so the full word is captured. `RE_EXAMINE` (`examine|inspect|check|read|...`) and
+`RE_OPEN` (`open|unlock|unzip` + optional `with <tool>`) follow the same shape.
+
+#### Nouns, and the typo fallback
+
+```python
+("charger", re.compile(r"""
+    ^(?: (?:laptop|power) \s+ )?
+     (?: charger | charging \s+ cable | cable | cord | adapter | brick
+       | power \s+ (?:cable|cord|adapter|supply|brick) )$
+""", re.VERBOSE)),
+```
+
+Every object in the game has an alias pattern like this, so `power cable`, `laptop charger` and
+`adapter` all mean the same thing. The table is ordered from most to least specific. Only when
+no alias regex matches does the parser try `difflib.get_close_matches` on each word (4+ letters)
+and then run the regexes again, so `chrager` still becomes `charger`. This is a fallback, not a
+replacement: the regexes always get the first try.
+
+#### Hidden surprises
+
+`game/easter_eggs.py` holds a separate table of `(regex, response)` pairs, all anchored with
+`^...$` so they never steal a real command. What they match is left for you to discover.
 
 Other edge cases handled:
 
